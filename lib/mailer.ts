@@ -54,9 +54,7 @@ export async function sendStudioEmail(
         auth: { user, pass },
       });
 
-      const senderAddress = fromEmail.includes("<")
-        ? fromEmail
-        : `OKIKE Studio <${process.env.ENQUIRY_FROM_EMAIL || fromEmail}>`;
+      const senderAddress = `OKIKE Studio <${user}>`;
 
       const info = await transporter.sendMail({
         from: senderAddress,

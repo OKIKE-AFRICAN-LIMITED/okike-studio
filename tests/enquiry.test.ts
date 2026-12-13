@@ -3,6 +3,7 @@ import test from "node:test";
 import { buildPayload, parsePackage, payloadErrors, servicesForPackage, type EnquiryAnswers } from "../lib/enquiry.ts";
 import { renderEnquiryEmail, validateEnquiry } from "../lib/enquiry-server.ts";
 import { handleEnquiryRequest, type EnquiryHandlerDependencies } from "../lib/enquiry-handler.ts";
+import { getAdjustedPackagePrice, pricingPackages } from "../lib/pricing.ts";
 
 const answers: EnquiryAnswers = { goal:"Launch",brand:"Refresh",website:"Five pages",software:"Dashboard",budget:"₦500k",timing:"Flexible",name:"Ada",email:"ada@example.com",company:"OKIKE" };
 
@@ -92,4 +93,26 @@ test("invalid requests never call Resend",async()=>{
 test("provider response without a message ID is treated as failure",async()=>{
   const response=await handleEnquiryRequest(requestFor(validPayload),dependencies(async()=>({data:null,error:null})));
   assert.equal(response.status,502);
+});
+
+
+test("timeline pace pricing lowers price for flexible dates and increases for rushed projects", () => {
+  const starter = pricingPackages.find((p) => p.id === "starter")!;
+  const business = pricingPackages.find((p) => p.id === "business-pro")!;
+  const custom = pricingPackages.find((p) => p.id === "custom-software")!;
+
+  const starterFlex = getAdjustedPackagePrice(starter, "flexible");
+  assert.equal(starterFlex.adjustedLabel, "From ₦212,500");
+  assert.match(starterFlex.deltaLabel ?? "", /Save ₦37,500/);
+
+  const businessRushed = getAdjustedPackagePrice(business, "rushed");
+  assert.equal(businessRushed.adjustedLabel, "From ₦937,500");
+  assert.match(businessRushed.deltaLabel ?? "", /\+₦187,500/);
+
+  const starterStd = getAdjustedPackagePrice(starter, "standard");
+  assert.equal(starterStd.adjustedLabel, "From ₦250,000");
+  assert.equal(starterStd.deltaLabel, null);
+
+  assert.match(getAdjustedPackagePrice(custom, "flexible").adjustedLabel, /15% Flexible Discount/);
+  assert.match(getAdjustedPackagePrice(custom, "rushed").adjustedLabel, /\+25% Priority Expedite/);
 });

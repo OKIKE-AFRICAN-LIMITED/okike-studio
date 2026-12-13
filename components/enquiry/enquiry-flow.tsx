@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { pricingPackages } from "@/lib/pricing";
+import {
+  getAdjustedPackagePrice,
+  pricingPackages,
+  timelineOptions,
+  type TimelinePace,
+} from "@/lib/pricing";
 import {
   buildPayload,
   type EnquiryAnswers,
@@ -162,6 +167,10 @@ export function EnquiryFlow({
   // NDPA 2023 Consent
   const [consentGiven, setConsentGiven] = useState(true);
 
+  // Timeline Pace Pricing
+  const [timelinePace, setTimelinePace] = useState<TimelinePace>("standard");
+  const [targetDateNote, setTargetDateNote] = useState("");
+
   useEffect(() => {
     headingRef.current?.focus();
   }, [step, choosingPackage]);
@@ -169,6 +178,14 @@ export function EnquiryFlow({
   const labels = services.map((id) => serviceOptions.find((x) => x.id === id)!.label);
   const selection = help ? "Help me decide (AI Scoped)" : labels.join(" + ");
   const pkg = pricingPackages.find((p) => p.id === packageId);
+  const adjustedPricing = getAdjustedPackagePrice(pkg, timelinePace);
+
+  const selectTimelinePace = (pace: TimelinePace, customDate = targetDateNote) => {
+    setTimelinePace(pace);
+    const opt = timelineOptions.find((o) => o.id === pace) ?? timelineOptions[1];
+    const trimmedDate = customDate.trim();
+    update("timing", trimmedDate ? `${opt.timingValue} · Target: ${trimmedDate}` : opt.timingValue);
+  };
 
   const update = (id: keyof EnquiryAnswers, value: string) => {
     setAnswers((a) => ({ ...a, [id]: value }));
@@ -414,7 +431,34 @@ export function EnquiryFlow({
               <div className="mt-7 text-[16px]/[22px]">
                 <p className="font-bold text-xs uppercase tracking-wider text-muted mb-1">YOUR SELECTION</p>
                 <p className="font-extrabold text-lg">{selection || pkg?.name}</p>
-                {pkg && <p className="mt-1 text-sm text-muted font-medium">{pkg.name} · {pkg.price}</p>}
+                {pkg && (
+                  <div className="mt-2 space-y-1">
+                    <p className="text-sm font-bold text-ink">
+                      {pkg.name} ·{" "}
+                      {timelinePace !== "standard" && adjustedPricing.hasNumericBase ? (
+                        <>
+                          <span className="line-through text-muted font-normal mr-1.5">{pkg.price}</span>
+                          <span className={timelinePace === "flexible" ? "text-emerald-700" : "text-amber-700"}>
+                            {adjustedPricing.adjustedLabel}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-muted font-medium">{adjustedPricing.adjustedLabel}</span>
+                      )}
+                    </p>
+                    {adjustedPricing.deltaLabel && (
+                      <span
+                        className={`inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 border ${
+                          timelinePace === "flexible"
+                            ? "bg-emerald-50 text-emerald-800 border-emerald-300"
+                            : "bg-amber-50 text-amber-800 border-amber-300"
+                        }`}
+                      >
+                        {adjustedPricing.deltaLabel}
+                      </span>
+                    )}
+                  </div>
+                )}
                 {assistantUsed && (
                   <span className="inline-flex items-center gap-1 mt-2 bg-lime text-ink text-[10px] font-extrabold px-2 py-0.5 uppercase tracking-wider">
                     <Sparkles className="h-2.5 w-2.5" /> AI Scoped
@@ -700,13 +744,109 @@ export function EnquiryFlow({
                     onChange={(v) => update("budget", v)}
                   />
 
-                  <Field
-                    id="timing"
-                    label="Preferred timing"
-                    value={answers.timing}
-                    placeholder="Enter a date or “Flexible”."
-                    onChange={(v) => update("timing", v)}
-                  />
+                  <div className="space-y-3 pt-1">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                      <label className="text-[14px]/[20px] font-bold text-ink">
+                        Preferred timing &amp; delivery pace
+                      </label>
+                      {adjustedPricing.deltaLabel ? (
+                        <span
+                          className={`text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 border self-start sm:self-auto ${
+                            timelinePace === "flexible"
+                              ? "bg-emerald-50 text-emerald-800 border-emerald-300"
+                              : "bg-amber-50 text-amber-800 border-amber-300"
+                          }`}
+                        >
+                          {adjustedPricing.deltaLabel}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] text-muted font-medium">
+                          Flexible dates reduce cost · Rushed deadlines carry priority pricing
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {timelineOptions.map((opt) => {
+                        const isSelected = timelinePace === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => selectTimelinePace(opt.id)}
+                            aria-pressed={isSelected}
+                            className={`p-3.5 text-left border transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                              isSelected
+                                ? "border-ink bg-lime/25 ring-1 ring-ink"
+                                : "border-[#969690] bg-white hover:border-ink"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-extrabold uppercase tracking-tight text-ink">
+                                {opt.label}
+                              </span>
+                              <span
+                                className={`text-[10px] font-extrabold uppercase px-1.5 py-0.5 border tracking-wider shrink-0 ${
+                                  opt.id === "flexible"
+                                    ? "bg-emerald-100 text-emerald-900 border-emerald-300"
+                                    : opt.id === "rushed"
+                                    ? "bg-amber-100 text-amber-900 border-amber-300"
+                                    : "bg-paper text-muted border-ink/15"
+                                }`}
+                              >
+                                {opt.badge}
+                              </span>
+                            </div>
+                            <span className="text-[11px] font-medium text-muted leading-snug">
+                              {opt.sublabel}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Live Price Preview Bar */}
+                    <div className="border border-ink/15 bg-paper/60 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                      <span className="text-muted font-medium">
+                        {timelineOptions.find((o) => o.id === timelinePace)?.note}
+                      </span>
+                      <span className="font-extrabold text-ink shrink-0">
+                        Estimate:{" "}
+                        {timelinePace !== "standard" && adjustedPricing.hasNumericBase && pkg && (
+                          <span className="line-through text-muted font-normal mr-1.5">{pkg.price}</span>
+                        )}
+                        <span
+                          className={
+                            timelinePace === "flexible"
+                              ? "text-emerald-700"
+                              : timelinePace === "rushed"
+                              ? "text-amber-700"
+                              : "text-ink"
+                          }
+                        >
+                          {adjustedPricing.adjustedLabel}
+                        </span>
+                      </span>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label htmlFor="target-date-note" className="text-xs font-medium text-muted block">
+                        Specific target date (optional)
+                      </label>
+                      <input
+                        id="target-date-note"
+                        type="text"
+                        value={targetDateNote}
+                        onChange={(e) => {
+                          setTargetDateNote(e.target.value);
+                          selectTimelinePace(timelinePace, e.target.value);
+                        }}
+                        placeholder="e.g. Launch by January 20, 2027"
+                        maxLength={120}
+                        className="w-full border border-[#969690] bg-white px-3 py-2.5 text-[14px]/[20px] outline-none focus:border-ink"
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div className="mt-8 flex justify-between pt-4 border-t border-ink/10">
@@ -748,7 +888,24 @@ export function EnquiryFlow({
                     <span className="font-bold">Budget:</span> {answers.budget || "—"}
                   </p>
                   <p className="mt-1">
-                    <span className="font-bold">Timing:</span> {answers.timing || "—"}
+                    <span className="font-bold">Timing:</span> {answers.timing || "Standard (2–4 weeks)"}
+                  </p>
+                  <p className="mt-1">
+                    <span className="font-bold">Indicative Estimate:</span>{" "}
+                    <span
+                      className={
+                        timelinePace === "flexible"
+                          ? "font-bold text-emerald-700"
+                          : timelinePace === "rushed"
+                          ? "font-bold text-amber-700"
+                          : "font-bold text-ink"
+                      }
+                    >
+                      {adjustedPricing.adjustedLabel}
+                    </span>
+                    {adjustedPricing.deltaLabel && (
+                      <span className="text-xs text-muted ml-1.5">({adjustedPricing.deltaLabel})</span>
+                    )}
                   </p>
                   <button
                     className="mt-4 text-xs font-extrabold uppercase tracking-wider underline underline-offset-4 cursor-pointer hover:text-muted"
