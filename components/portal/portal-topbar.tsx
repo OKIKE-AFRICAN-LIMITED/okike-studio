@@ -66,7 +66,7 @@ export function PortalTopbar({
         )}
 
         <a
-          href="mailto:studio@okikestudio.com?subject=Project Inquiry"
+          href="mailto:studio@okikeenterprises.com?subject=Project Inquiry"
           className="inline-flex items-center gap-1.5 border border-ink/15 bg-paper hover:bg-ink hover:text-white px-3 sm:px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors shadow-2xs"
         >
           <Send className="h-3.5 w-3.5" />

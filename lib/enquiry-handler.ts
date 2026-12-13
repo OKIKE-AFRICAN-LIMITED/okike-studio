@@ -2,7 +2,7 @@ import { renderEnquiryEmail, validateEnquiry, type ValidatedEnquiry } from "./en
 
 const maxBodyBytes = 24_000;
 const genericDeliveryError = "We couldn’t submit your enquiry. Your answers are still here, so please try again.";
-const missingConfigurationError = "Enquiry delivery is temporarily unavailable. Email studio@okike.com while setup is completed.";
+const missingConfigurationError = "Enquiry delivery is temporarily unavailable. Email studio@okikeenterprises.com while setup is completed.";
 
 export type ResendSendResult = {
   data: { id: string } | null;
@@ -46,7 +46,7 @@ export async function handleEnquiryRequest(request: Request, dependencies: Enqui
   if (!dependencies.apiKey || !dependencies.from || !dependencies.to) {
     return Response.json({ ok: false, error: missingConfigurationError }, { status: 503, headers: { "Retry-After": "3600" } });
   }
-  if (dependencies.to.toLowerCase() !== "studio@okike.com") {
+  if (dependencies.to.toLowerCase() !== "studio@okikeenterprises.com") {
     return Response.json({ ok: false, error: missingConfigurationError }, { status: 503, headers: { "Retry-After": "3600" } });
   }
 

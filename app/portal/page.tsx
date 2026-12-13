@@ -344,7 +344,7 @@ export default async function ClientPortalPage() {
                 </p>
               </div>
               <a
-                href="mailto:studio@okikestudio.com?subject=Strategic Project Consultation"
+                href="mailto:studio@okikeenterprises.com?subject=Strategic Project Consultation"
                 className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-ink hover:text-lime-700 pt-2 transition-colors"
               >
                 <span>Email Studio Lead</span>

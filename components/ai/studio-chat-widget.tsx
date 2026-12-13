@@ -66,7 +66,7 @@ export function StudioChatWidget() {
         {
           role: "assistant",
           content:
-            "I'm momentarily having trouble connecting. You can also reach our studio partners directly at studio@okike.com or submit a brief at /enquiry.",
+            "I'm momentarily having trouble connecting. You can also reach our studio partners directly at studio@okikeenterprises.com or submit a brief at /enquiry.",
         },
       ]);
     } finally {

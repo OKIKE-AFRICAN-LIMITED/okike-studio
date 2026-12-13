@@ -17,7 +17,7 @@ export function Footer() {
           </div>
           <div data-gsap="footer-contact" className="flex flex-col gap-4 lg:flex-1">
             <p className="text-[11px]/[16px] font-medium uppercase text-[#a8a8a3]">Start a conversation</p>
-            <a className="w-fit max-w-full text-[22px]/[30px] [overflow-wrap:anywhere] hover:text-lime lg:text-[24px]/[30px]" href="mailto:studio@okike.com?subject=OKIKE%20Studio%20project%20enquiry">
+            <a className="w-fit max-w-full text-[22px]/[30px] [overflow-wrap:anywhere] hover:text-lime lg:text-[24px]/[30px]" href="mailto:studio@okikeenterprises.com?subject=OKIKE%20Studio%20project%20enquiry">
               {site.email}
             </a>
             <ul className="flex flex-wrap gap-x-7 text-[14px]/[44px] text-lime" aria-label="Social profiles coming soon">

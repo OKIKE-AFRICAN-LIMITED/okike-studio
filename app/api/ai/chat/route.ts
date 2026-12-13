@@ -44,7 +44,7 @@ ${packageSummary}
   - Custom Software: Structured sprints (typically 6-10 weeks).
 - Pricing Model: All public prices are in Nigerian Naira (NGN). Final quotes are confirmed by a human studio partner following brief review.
 - Client Portal: Authenticated client space with Project Pulse, milestone tracking, sprint reviews, and an Asset Vault for deliverables (Figma, code, staging links).
-- Studio Lead & Contact: studio@okike.com. Headquartered in Lagos, working globally.
+- Studio Lead & Contact: studio@okikeenterprises.com. Headquartered in Lagos, working globally.
 
 BEHAVIOR GUIDELINES:
 1. Tone: Calm, precise, confident, design-literate, helpful. Avoid hyperbole or buzzwords.
@@ -76,7 +76,7 @@ BEHAVIOR GUIDELINES:
     console.error("Chat assistant error:", error);
     return Response.json(
       {
-        error: "Studio chat is momentarily busy. Please try again or email studio@okike.com.",
+        error: "Studio chat is momentarily busy. Please try again or email studio@okikeenterprises.com.",
       },
       { status: 500 }
     );

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { Resend } from "resend";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { validateFeedbackPayload, formatFeedbackEmail } from "@/lib/portal-feedback";
+import { getActiveMailerCredential, sendStudioEmail } from "@/lib/mailer";
 
 export async function POST(request: Request) {
   try {
@@ -59,17 +59,18 @@ export async function POST(request: Request) {
       // Non-fatal if table not migrated yet
     }
 
-    // 2. Send instant email notification to studio leads via Resend
-    const resendApiKey = process.env.RESEND_API_KEY;
-    const toEmail = process.env.ENQUIRY_TO_EMAIL || "hello@okikestudio.com";
-    const fromEmail = process.env.ENQUIRY_FROM_EMAIL || "studio@okikestudio.com";
+    // 2. Send instant email notification to studio leads via Zoho SMTP (or Resend fallback)
+    const toEmail = process.env.ENQUIRY_TO_EMAIL || "studio@okikeenterprises.com";
+    const fromEmail =
+      process.env.ENQUIRY_FROM_EMAIL ||
+      process.env.ZOHO_SMTP_USER ||
+      "studio@okikeenterprises.com";
 
-    if (resendApiKey && !resendApiKey.includes("your_api_key")) {
+    if (getActiveMailerCredential()) {
       try {
-        const resend = new Resend(resendApiKey);
         const { subject, html } = formatFeedbackEmail(feedback);
 
-        await resend.emails.send({
+        await sendStudioEmail({
           from: `OKIKE Studio Portal <${fromEmail}>`,
           to: [toEmail],
           replyTo: feedback.authorEmail,

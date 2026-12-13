@@ -1,19 +1,24 @@
-import { Resend } from "resend";
 import { handleEnquiryRequest } from "@/lib/enquiry-handler";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { runEnquiryTriage } from "@/lib/ai/triage";
+import {
+  getActiveMailerCredential,
+  renderClientReceiptEmail,
+  sendStudioEmail,
+} from "@/lib/mailer";
 
 export async function POST(request: Request) {
-  const apiKey = process.env.RESEND_API_KEY;
-  const resend = apiKey ? new Resend(apiKey) : null;
+  const fromEmail =
+    process.env.ENQUIRY_FROM_EMAIL ||
+    process.env.ZOHO_SMTP_USER ||
+    "studio@okikeenterprises.com";
+  const toEmail = process.env.ENQUIRY_TO_EMAIL || "studio@okikeenterprises.com";
+
   return handleEnquiryRequest(request, {
-    apiKey,
-    from: process.env.ENQUIRY_FROM_EMAIL,
-    to: process.env.ENQUIRY_TO_EMAIL,
-    send: async (message, options) => {
-      if (!resend) return { data: null, error: new Error("Resend is not configured") };
-      return resend.emails.send(message, options);
-    },
+    apiKey: getActiveMailerCredential(),
+    from: fromEmail,
+    to: toEmail,
+    send: async (message, options) => sendStudioEmail(message, options),
     saveEnquiry: async (enquiry) => {
       try {
         const supabase = createAdminClient();
@@ -61,8 +66,19 @@ export async function POST(request: Request) {
       }
     },
     triggerTriage: async (enquiryId, enquiry) => {
-      await runEnquiryTriage(enquiryId, enquiry);
+      await Promise.allSettled([
+        runEnquiryTriage(enquiryId, enquiry),
+        (async () => {
+          const receipt = renderClientReceiptEmail(enquiry);
+          await sendStudioEmail({
+            to: [enquiry.contact.email],
+            replyTo: toEmail,
+            subject: receipt.subject,
+            html: receipt.html,
+            text: receipt.text,
+          });
+        })(),
+      ]);
     },
   });
 }
-

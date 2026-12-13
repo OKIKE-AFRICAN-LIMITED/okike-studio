@@ -162,7 +162,7 @@ export function PortalSidebar({
           </div>
 
           <a
-            href="mailto:studio@okikestudio.com?subject=Client Support Request"
+            href="mailto:studio@okikeenterprises.com?subject=Client Support Request"
             className="group flex items-center gap-3 px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-muted hover:text-ink hover:bg-paper transition-colors"
           >
             <Headphones className="h-4 w-4 text-muted group-hover:text-ink" />

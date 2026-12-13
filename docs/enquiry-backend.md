@@ -6,7 +6,7 @@ The browser posts JSON to `POST /api/enquiry`. The route validates the request, 
 
 - `RESEND_API_KEY`: a server-only Resend API key with permission to send email.
 - `ENQUIRY_FROM_EMAIL`: a sender using a domain that has already been verified in Resend, for example the display-name format `OKIKE Studio <address@verified-domain>`.
-- `ENQUIRY_TO_EMAIL`: must be `studio@okike.com`.
+- `ENQUIRY_TO_EMAIL`: must be `studio@okikeenterprises.com`.
 
 Do not prefix these variables with `NEXT_PUBLIC_`. The route uses the visitor's validated address only as `Reply-To`. It never uses visitor input as the sender.
 
@@ -29,5 +29,5 @@ Before production launch, configure a shared limiter using a privacy-conscious d
 1. Add and verify an OKIKE-owned sending domain in Resend, including the DNS records Resend supplies.
 2. Create a restricted Resend API key.
 3. Configure the three required server-only environment variables on the deployment platform.
-4. Deploy and perform one controlled end-to-end test, then confirm API acceptance in Resend and receipt at `studio@okike.com`.
+4. Deploy and perform one controlled end-to-end test, then confirm API acceptance in Resend and receipt at `studio@okikeenterprises.com`.
 5. Add a shared production rate limiter before public launch.

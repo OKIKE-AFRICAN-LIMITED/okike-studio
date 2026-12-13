@@ -34,7 +34,7 @@ export default function PrivacyPage() {
           </p>
           <p>
             For privacy inquiries or to exercise your statutory rights under the NDPA 2023, contact our Data Protection
-            Lead at <strong className="text-ink">studio@okike.com</strong>.
+            Lead at <strong className="text-ink">studio@okikeenterprises.com</strong>.
           </p>
         </section>
 
@@ -99,8 +99,8 @@ export default function PrivacyPage() {
           </ul>
           <p className="text-xs text-muted pt-2">
             To submit a data access or deletion request, please email{" "}
-            <a href="mailto:studio@okike.com" className="underline font-bold text-ink">
-              studio@okike.com
+            <a href="mailto:studio@okikeenterprises.com" className="underline font-bold text-ink">
+              studio@okikeenterprises.com
             </a>{" "}
             with the subject line “NDPA Data Request”.
           </p>

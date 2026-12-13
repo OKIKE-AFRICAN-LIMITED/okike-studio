@@ -1,6 +1,6 @@
 export const site = {
   name: "OKIKE Studio",
-  email: "studio@okike.com",
+  email: "studio@okikeenterprises.com",
   navigation: [
     { label: "Work", href: "/work" },
     { label: "Services", href: "/services" },

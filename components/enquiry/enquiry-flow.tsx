@@ -142,7 +142,7 @@ export function EnquiryFlow({
   );
   const [message, setMessage] = useState(
     preview === "failure"
-      ? "We couldn’t send your enquiry. Your answers are still here. Try again or email studio@okike.com."
+      ? "We couldn’t send your enquiry. Your answers are still here. Try again or email studio@okikeenterprises.com."
       : ""
   );
   const [companyWebsite, setCompanyWebsite] = useState("");

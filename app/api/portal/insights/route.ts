@@ -97,7 +97,7 @@ ${deliverables
 
 User question: "${question}"
 
-Provide a concise, helpful, and direct answer explaining where to find the relevant asset in the vault, what it contains, and how to access it. If the answer is not in the listed assets, politely explain what is currently available and advise them to message studio@okikestudio.com.`;
+Provide a concise, helpful, and direct answer explaining where to find the relevant asset in the vault, what it contains, and how to access it. If the answer is not in the listed assets, politely explain what is currently available and advise them to message studio@okikeenterprises.com.`;
 
       const result = await generateGeminiContent({
         feature: "portal_vault_qa",

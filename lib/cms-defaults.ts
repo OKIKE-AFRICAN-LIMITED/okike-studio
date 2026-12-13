@@ -145,7 +145,7 @@ export const defaultStudioPageContent: StudioPageContent = {
 
 export const defaultSiteSettingsContent: SiteSettingsContent = {
   siteName: "OKIKE Studio",
-  contactEmail: "studio@okike.com",
+  contactEmail: "studio@okikeenterprises.com",
   location: "Lagos · London · Global",
   availabilityBadge: "Q1/Q2 2026 ENGAGEMENTS OPEN",
   metaDescription: "Independent studio connecting strategy, identity and technology for ambitious ventures.",

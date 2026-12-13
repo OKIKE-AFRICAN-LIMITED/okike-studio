@@ -49,7 +49,7 @@ function requestFor(body: unknown) {
 }
 
 function dependencies(send: EnquiryHandlerDependencies["send"]): EnquiryHandlerDependencies {
-  return { apiKey: "test-key", from: "OKIKE Studio <enquiries@verified.example>", to: "studio@okike.com", send };
+  return { apiKey: "test-key", from: "OKIKE Studio <enquiries@verified.example>", to: "studio@okikeenterprises.com", send };
 }
 
 test("provider acceptance returns success and forwards reply-to plus idempotency key",async()=>{
@@ -59,7 +59,7 @@ test("provider acceptance returns success and forwards reply-to plus idempotency
   assert.equal(response.status,200);
   assert.deepEqual(await response.json(),{ok:true,message:"Your enquiry has been submitted."});
   assert.equal(capturedMessage?.replyTo,"ada@example.com");
-  assert.deepEqual(capturedMessage?.to,["studio@okike.com"]);
+  assert.deepEqual(capturedMessage?.to,["studio@okikeenterprises.com"]);
   assert.equal(capturedOptions?.idempotencyKey,submission.id);
 });
 
