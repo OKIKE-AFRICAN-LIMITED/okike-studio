@@ -4,6 +4,7 @@ import { site } from "@/lib/site";
 import { Button } from "@/components/ui/button";
 import { MobileMenu } from "@/components/layout/mobile-menu";
 import { NavigationLink } from "@/components/layout/navigation-link";
+import { AuthNavLink } from "@/components/layout/auth-nav-link";
 
 function StudioLogo({ menu = false }: { menu?: boolean }) {
   return (
@@ -21,10 +22,14 @@ function NavigationLinks({ mobile = false }: { mobile?: boolean }) {
     <ul className={mobile ? "m-0 list-none px-5 pt-9 pb-7" : "m-0 hidden list-none p-0 lg:flex lg:[&_li:nth-child(2)_a]:w-[162px]"}>
       {site.navigation.map((item, index) => (
         <li key={item.href}>
-          <NavigationLink className={mobile ? "flex items-baseline gap-[18px] border-b border-[rgb(31_33_8_/_30%)] py-[11.5px] text-[36px]/[44px] font-extrabold tracking-[-1.2px] [&_span:last-child]:hover:underline [&_span:last-child]:hover:underline-offset-4 aria-[current=page]:border-black" : "flex h-14 w-[130px] flex-col justify-center border-l border-[#d9d9d4] px-5 text-[16px]/[22px] font-medium [&_span:last-child]:hover:underline [&_span:last-child]:hover:underline-offset-4 aria-[current=page]:bg-[#f5f5f0]"} href={item.href}>
-            <span aria-hidden="true" className={mobile ? "text-[12px] leading-normal" : "text-[10px]"}>{String(index + 1).padStart(2, "0")}</span>
-            <span>{item.label}</span>
-          </NavigationLink>
+          {item.href === "/portal" ? (
+            <AuthNavLink index={index} mobile={mobile} />
+          ) : (
+            <NavigationLink className={mobile ? "flex items-baseline gap-[18px] border-b border-[rgb(31_33_8_/_30%)] py-[11.5px] text-[36px]/[44px] font-extrabold tracking-[-1.2px] [&_span:last-child]:hover:underline [&_span:last-child]:hover:underline-offset-4 aria-[current=page]:border-black" : "flex h-14 w-[130px] flex-col justify-center border-l border-[#d9d9d4] px-5 text-[16px]/[22px] font-medium [&_span:last-child]:hover:underline [&_span:last-child]:hover:underline-offset-4 aria-[current=page]:bg-[#f5f5f0]"} href={item.href}>
+              <span aria-hidden="true" className={mobile ? "text-[12px] leading-normal" : "text-[10px]"}>{String(index + 1).padStart(2, "0")}</span>
+              <span>{item.label}</span>
+            </NavigationLink>
+          )}
         </li>
       ))}
     </ul>

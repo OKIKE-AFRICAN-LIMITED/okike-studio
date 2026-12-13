@@ -10,6 +10,7 @@ export interface GeminiCallParams {
   model?: string;
   temperature?: number;
   maxOutputTokens?: number;
+  jsonMode?: boolean;
 }
 
 export interface GeminiResult {
@@ -20,16 +21,17 @@ export interface GeminiResult {
   model: string;
 }
 
-function getGeminiApiKey(): string | undefined {
-  if (process.env.GEMINI_API_KEY) return process.env.GEMINI_API_KEY;
+function readEnvValue(key: string): string | undefined {
+  if (process.env[key]) return process.env[key]?.replace(/^["']|["']$/g, "").trim();
   try {
     const envPath = path.resolve(process.cwd(), ".env");
     if (fs.existsSync(envPath)) {
       const content = fs.readFileSync(envPath, "utf-8");
-      const match = content.match(/^GEMINI_API_KEY=(.+)$/m);
+      const match = content.match(new RegExp(`^${key}=(.+)$`, "m"));
       if (match) {
-        process.env.GEMINI_API_KEY = match[1].trim();
-        return process.env.GEMINI_API_KEY;
+        const cleaned = match[1].replace(/^["']|["']$/g, "").trim();
+        process.env[key] = cleaned;
+        return cleaned;
       }
     }
   } catch {
@@ -38,116 +40,175 @@ function getGeminiApiKey(): string | undefined {
   return undefined;
 }
 
-export async function generateGeminiContent(params: GeminiCallParams): Promise<GeminiResult> {
-  const apiKey = getGeminiApiKey();
-  if (!apiKey) {
-    throw new Error("GEMINI_API_KEY is not configured.");
+async function callOpenRouter(params: GeminiCallParams, apiKey: string, start: number): Promise<GeminiResult> {
+  const model = readEnvValue("OPENROUTER_MODEL") || "openai/gpt-4o-mini";
+  const messages: Array<{ role: "system" | "user"; content: string }> = [];
+  if (params.systemInstruction) {
+    messages.push({ role: "system", content: params.systemInstruction });
+  }
+  messages.push({ role: "user", content: params.prompt });
+
+  const payload: Record<string, unknown> = {
+    model,
+    messages,
+    temperature: params.temperature ?? 0.3,
+    ...(params.maxOutputTokens ? { max_tokens: params.maxOutputTokens } : {}),
+    ...(params.jsonMode ? { response_format: { type: "json_object" } } : {}),
+  };
+
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://studio.okikeenterprises.com",
+      "X-Title": "OKIKE Studio AI",
+    },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(45_000),
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    const errMsg = data?.error?.message || `OpenRouter API error (status ${res.status})`;
+    throw new Error(errMsg);
   }
 
-  const model = params.model || process.env.GEMINI_MODEL || "gemini-3.5-flash";
-  const start = Date.now();
+  const text = data?.choices?.[0]?.message?.content;
+  if (typeof text !== "string" || !text.trim()) {
+    throw new Error("OpenRouter returned empty content.");
+  }
+
+  return {
+    text,
+    promptTokens: data?.usage?.prompt_tokens,
+    outputTokens: data?.usage?.completion_tokens,
+    latencyMs: Date.now() - start,
+    model,
+  };
+}
+
+async function callGemini(params: GeminiCallParams, apiKey: string, start: number): Promise<GeminiResult> {
+  const rawModel = params.model || readEnvValue("GEMINI_MODEL") || "gemini-2.5-flash";
+  const primaryModel = rawModel === "gemini-3.5-flash" ? "gemini-2.5-flash" : rawModel;
 
   const body: Record<string, unknown> = {
-    contents: [
-      {
-        parts: [{ text: params.prompt }],
-      },
-    ],
+    contents: [{ parts: [{ text: params.prompt }] }],
     generationConfig: {
       temperature: params.temperature ?? 0.3,
       ...(params.maxOutputTokens ? { maxOutputTokens: params.maxOutputTokens } : {}),
+      ...(params.jsonMode ? { responseMimeType: "application/json" } : {}),
     },
   };
 
   if (params.systemInstruction) {
-    body.systemInstruction = {
-      parts: [{ text: params.systemInstruction }],
-    };
+    body.systemInstruction = { parts: [{ text: params.systemInstruction }] };
   }
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-
-  let responseText = "";
-  let promptTokens: number | undefined;
-  let outputTokens: number | undefined;
-  let errorToLog: string | null = null;
-  let isOk = true;
-
-  try {
-    const candidateModels = [
-    model,
-    ...(model !== "gemini-flash-latest" ? ["gemini-flash-latest"] : []),
-  ];
-
+  const candidateModels = Array.from(
+    new Set([primaryModel, "gemini-2.5-flash"].filter((m) => m !== "gemini-2.0-flash"))
+  );
   let lastError: Error | null = null;
 
   for (const currentModel of candidateModels) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent`;
-        const res = await fetch(url, {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent`;
+        const res = await fetch(endpoint, {
           method: "POST",
           headers: {
             "x-goog-api-key": apiKey,
             "Content-Type": "application/json",
           },
           body: JSON.stringify(body),
+          signal: AbortSignal.timeout(30_000),
         });
 
         const data = await res.json();
-
         if (!res.ok) {
           const errMsg = data?.error?.message || `Gemini API error (status ${res.status})`;
-          // If high demand or rate limit, wait briefly and retry or try fallback model
-          if (res.status === 503 || res.status === 429 || errMsg.toLowerCase().includes("high demand")) {
-            await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
+          if (res.status === 503 || res.status === 429) {
+            await new Promise((r) => setTimeout(r, 900 * (attempt + 1)));
             continue;
           }
           throw new Error(errMsg);
         }
 
-        const candidate = data.candidates?.[0];
-        const textPart = candidate?.content?.parts?.[0]?.text;
+        const textPart = data.candidates?.[0]?.content?.parts?.[0]?.text;
         if (typeof textPart !== "string") {
           throw new Error("Gemini returned no text content.");
         }
 
-        responseText = textPart;
-        promptTokens = data.usageMetadata?.promptTokenCount;
-        outputTokens = data.usageMetadata?.candidatesTokenCount;
-
         return {
-          text: responseText,
-          promptTokens,
-          outputTokens,
+          text: textPart,
+          promptTokens: data.usageMetadata?.promptTokenCount,
+          outputTokens: data.usageMetadata?.candidatesTokenCount,
           latencyMs: Date.now() - start,
           model: currentModel,
         };
       } catch (err: unknown) {
         lastError = err instanceof Error ? err : new Error(String(err));
-        // Continue to fallback model or retry
       }
     }
   }
 
-  isOk = false;
-  errorToLog = lastError?.message || "Failed to generate content with available Gemini models";
-  throw (lastError || new Error(errorToLog));
-} finally {
-  const latencyMs = Date.now() - start;
-    // Log asynchronously to ai_runs table without blocking execution
+  throw lastError || new Error("Failed to generate content with Gemini.");
+}
+
+export async function generateGeminiContent(params: GeminiCallParams): Promise<GeminiResult> {
+  const openRouterKey = readEnvValue("OPENROUTER_API_KEY");
+  const geminiKey = readEnvValue("GEMINI_API_KEY");
+
+  if (!openRouterKey && !geminiKey) {
+    throw new Error("Neither OPENROUTER_API_KEY nor GEMINI_API_KEY is configured.");
+  }
+
+  const start = Date.now();
+  let result: GeminiResult | null = null;
+  let errorToLog: string | null = null;
+  let usedModel = openRouterKey
+    ? readEnvValue("OPENROUTER_MODEL") || "openai/gpt-4o-mini"
+    : readEnvValue("GEMINI_MODEL") || "gemini-2.5-flash";
+
+  try {
+    // 1. Primary: OpenRouter (Coach Ziri / GPT-4o-mini) for fast, reliable responses
+    if (openRouterKey) {
+      try {
+        result = await callOpenRouter(params, openRouterKey, start);
+        usedModel = result.model;
+        return result;
+      } catch (orErr) {
+        console.warn("OpenRouter failed, attempting Gemini fallback:", orErr);
+        errorToLog = orErr instanceof Error ? orErr.message : String(orErr);
+      }
+    }
+
+    // 2. Fallback: Google Gemini (gemini-2.5-flash / gemini-2.0-flash)
+    if (geminiKey) {
+      result = await callGemini(params, geminiKey, start);
+      usedModel = result.model;
+      errorToLog = null;
+      return result;
+    }
+
+    throw new Error(errorToLog || "AI generation failed.");
+  } catch (err) {
+    errorToLog = err instanceof Error ? err.message : String(err);
+    throw err;
+  } finally {
+    const latencyMs = Date.now() - start;
     try {
       const supabase = createAdminClient();
       await supabase.from("ai_runs").insert({
         feature: params.feature,
-        model,
+        model: usedModel,
         ref_id: params.refId ?? null,
         input_chars: params.prompt.length,
-        output: responseText ? { text: responseText.slice(0, 1000) } : null,
-        prompt_tokens: promptTokens ?? null,
-        output_tokens: outputTokens ?? null,
+        output: result?.text ? { text: result.text.slice(0, 1000) } : null,
+        prompt_tokens: result?.promptTokens ?? null,
+        output_tokens: result?.outputTokens ?? null,
         latency_ms: latencyMs,
-        ok: isOk,
+        ok: Boolean(result),
         error: errorToLog,
       });
     } catch {
@@ -169,10 +230,10 @@ export async function generateGeminiJson<T>(
   const result = await generateGeminiContent({
     ...params,
     systemInstruction: system,
+    jsonMode: true,
   });
 
   let raw = result.text.trim();
-  // Strip markdown code fences if model accidentally emitted them
   if (raw.startsWith("```json")) {
     raw = raw.replace(/^```json\s*/, "").replace(/\s*```$/, "");
   } else if (raw.startsWith("```")) {

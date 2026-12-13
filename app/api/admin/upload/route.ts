@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { requireStudioAdmin } from "@/lib/admin-auth";
 
-// Allowed image MIME types
+// Allowed image and document MIME types
 const ALLOWED_MIME_TYPES = [
   "image/jpeg",
   "image/png",
@@ -10,12 +11,17 @@ const ALLOWED_MIME_TYPES = [
   "image/svg+xml",
   "image/gif",
   "image/avif",
+  "application/pdf",
+  "application/zip",
 ];
 
 const MAX_FILE_SIZE = 15 * 1024 * 1024; // 15MB
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireStudioAdmin();
+    if (!auth.ok) return auth.response;
+
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
 

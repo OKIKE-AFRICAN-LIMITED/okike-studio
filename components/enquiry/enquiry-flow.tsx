@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -345,7 +346,16 @@ export function EnquiryFlow({
   if (status === "confirmation")
     return (
       <main className="enquiry-page min-h-screen bg-paper px-6 py-9 text-ink md:px-10 lg:px-[120px] lg:py-16">
-        <p className="text-[24px] font-extrabold tracking-tight">OKIKE STUDIO</p>
+        <Link href="/" className="inline-block">
+          <Image
+            src="/navigation/okike-logo.png"
+            alt="OKIKE Studio"
+            width={132}
+            height={42}
+            className="h-9 w-auto object-contain"
+            priority
+          />
+        </Link>
         <p className="mt-10 text-[12px] font-bold uppercase tracking-wider text-muted">ENQUIRY SUBMITTED</p>
         <h1
           ref={headingRef}
@@ -422,7 +432,16 @@ export function EnquiryFlow({
   return (
     <main className="enquiry-page min-h-screen bg-paper px-5 py-7 text-ink md:px-10 lg:px-20 lg:py-9">
       <div className="mx-auto max-w-[1280px]">
-        <p className="text-[20px]/[26px] font-extrabold tracking-tight">OKIKE STUDIO</p>
+        <Link href="/" className="inline-block">
+          <Image
+            src="/navigation/okike-logo.png"
+            alt="OKIKE Studio"
+            width={132}
+            height={42}
+            className="h-9 w-auto object-contain"
+            priority
+          />
+        </Link>
         <p className="mt-7 text-[12px]/[16px] font-bold uppercase tracking-wider text-muted">
           {step === 0
             ? "STEP 1 OF 3 / SERVICES"

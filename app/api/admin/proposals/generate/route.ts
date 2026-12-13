@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireStudioAdmin } from "@/lib/admin-auth";
 import { generateGeminiJson } from "@/lib/ai/gemini";
 
 export interface GeneratedProposal {
@@ -19,6 +20,9 @@ export interface GeneratedProposal {
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireStudioAdmin();
+    if (!auth.ok) return auth.response;
+
     const body = await request.json();
     const {
       enquiryId,

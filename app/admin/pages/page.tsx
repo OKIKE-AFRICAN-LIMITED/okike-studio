@@ -11,6 +11,8 @@ export const metadata = {
   description: "Edit headlines, narrative statements, and calls to action across public pages.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminPagesCmsPage() {
   const [home, services, studio, settings] = await Promise.all([
     getHomePageContent(),

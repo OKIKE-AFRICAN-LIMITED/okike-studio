@@ -1,23 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import Link from "next/link";
 import {
   Inbox,
-  Clock,
   Sparkles,
-  ArrowRight,
-  Filter,
   CheckCircle2,
-  FileCheck,
   Send,
   UserCheck,
   X,
   Copy,
   Check,
   Loader2,
+  ArrowRight,
 } from "lucide-react";
 import type { GeneratedProposal } from "@/app/api/admin/proposals/generate/route";
+import { EmailComposerModal } from "@/components/admin/email-composer-modal";
 
 export type EnquiryItem = {
   id: string;
@@ -41,23 +39,39 @@ export type EnquiryItem = {
 
 export function EnquiriesManager({
   initialEnquiries,
+  initialSelectedId,
 }: {
   initialEnquiries: EnquiryItem[];
+  initialSelectedId?: string;
 }) {
+  const initialSelected =
+    (initialSelectedId
+      ? initialEnquiries.find((e) => e.id === initialSelectedId)
+      : null) ||
+    initialEnquiries[0] ||
+    null;
+
   const [enquiries, setEnquiries] = useState<EnquiryItem[]>(initialEnquiries);
   const [activeFilter, setActiveFilter] = useState<string>("all");
   const [selectedEnquiry, setSelectedEnquiry] = useState<EnquiryItem | null>(
-    initialEnquiries[0] || null
+    initialSelected
   );
   const [adminNotes, setAdminNotes] = useState<string>(
-    initialEnquiries[0]?.admin_notes || ""
+    initialSelected?.admin_notes || ""
   );
   const [isUpdating, setIsUpdating] = useState(false);
+  const [isConverting, setIsConverting] = useState(false);
+  const [actionBanner, setActionBanner] = useState<{
+    type: "success" | "error";
+    text: string;
+    showClientsLink?: boolean;
+  } | null>(null);
   const [isProposalModalOpen, setIsProposalModalOpen] = useState(false);
   const [isGeneratingProposal, setIsGeneratingProposal] = useState(false);
   const [generatedProposal, setGeneratedProposal] = useState<GeneratedProposal | null>(null);
   const [proposalError, setProposalError] = useState<string | null>(null);
   const [copiedProposal, setCopiedProposal] = useState(false);
+  const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
 
   const filterTabs = [
     { id: "all", label: "All Leads" },
@@ -76,16 +90,23 @@ export function EnquiriesManager({
   const handleSelect = (item: EnquiryItem) => {
     setSelectedEnquiry(item);
     setAdminNotes(item.admin_notes || "");
+    setGeneratedProposal(null);
+    setActionBanner(null);
   };
 
   const handleStatusChange = async (id: string, newStatus: EnquiryItem["status"]) => {
     setIsUpdating(true);
+    setActionBanner(null);
     try {
-      const supabase = createClient();
-      await supabase
-        .from("enquiries")
-        .update({ status: newStatus })
-        .eq("id", id);
+      const res = await fetch("/api/admin/enquiries", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status: newStatus }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "Failed to update status.");
+      }
 
       setEnquiries((prev) =>
         prev.map((e) => (e.id === id ? { ...e, status: newStatus } : e))
@@ -93,14 +114,15 @@ export function EnquiriesManager({
       if (selectedEnquiry?.id === id) {
         setSelectedEnquiry((prev) => (prev ? { ...prev, status: newStatus } : null));
       }
-    } catch {
-      // Offline fallback
-      setEnquiries((prev) =>
-        prev.map((e) => (e.id === id ? { ...e, status: newStatus } : e))
-      );
-      if (selectedEnquiry?.id === id) {
-        setSelectedEnquiry((prev) => (prev ? { ...prev, status: newStatus } : null));
-      }
+      setActionBanner({
+        type: "success",
+        text: `Status updated to "${newStatus.replace("_", " ")}".`,
+      });
+    } catch (err) {
+      setActionBanner({
+        type: "error",
+        text: err instanceof Error ? err.message : "Could not update status.",
+      });
     } finally {
       setIsUpdating(false);
     }
@@ -109,12 +131,17 @@ export function EnquiriesManager({
   const handleSaveNotes = async () => {
     if (!selectedEnquiry) return;
     setIsUpdating(true);
+    setActionBanner(null);
     try {
-      const supabase = createClient();
-      await supabase
-        .from("enquiries")
-        .update({ admin_notes: adminNotes })
-        .eq("id", selectedEnquiry.id);
+      const res = await fetch("/api/admin/enquiries", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: selectedEnquiry.id, admin_notes: adminNotes }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "Failed to save studio notes.");
+      }
 
       setEnquiries((prev) =>
         prev.map((e) =>
@@ -124,10 +151,55 @@ export function EnquiriesManager({
       setSelectedEnquiry((prev) =>
         prev ? { ...prev, admin_notes: adminNotes } : null
       );
-    } catch {
-      // Offline fallback
+      setActionBanner({ type: "success", text: "Internal studio notes saved." });
+    } catch (err) {
+      setActionBanner({
+        type: "error",
+        text: err instanceof Error ? err.message : "Could not save studio notes.",
+      });
     } finally {
       setIsUpdating(false);
+    }
+  };
+
+  const handleConvertToProject = async () => {
+    if (!selectedEnquiry) return;
+    setIsConverting(true);
+    setActionBanner(null);
+    try {
+      const res = await fetch("/api/admin/enquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enquiryId: selectedEnquiry.id }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "Failed to convert enquiry to project.");
+      }
+
+      setEnquiries((prev) =>
+        prev.map((e) =>
+          e.id === selectedEnquiry.id ? { ...e, status: "won" } : e
+        )
+      );
+      setSelectedEnquiry((prev) => (prev ? { ...prev, status: "won" } : null));
+      setActionBanner({
+        type: "success",
+        text:
+          data.message ||
+          "Converted to active client project with 4 sprint milestones.",
+        showClientsLink: true,
+      });
+    } catch (err) {
+      setActionBanner({
+        type: "error",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Could not convert enquiry to active project.",
+      });
+    } finally {
+      setIsConverting(false);
     }
   };
 
@@ -203,15 +275,32 @@ ${p.commercialNotes}
     const addition = `\n\n--- AI DRAFT PROPOSAL (${new Date().toLocaleDateString()}) ---\nPackage: ${generatedProposal.recommendedPackage}\nInvestment: ${generatedProposal.indicativeInvestmentNgn}\nTimeline: ${generatedProposal.estimatedTimeline}\nSummary: ${generatedProposal.executiveSummary}`;
     const updatedNotes = (adminNotes || "") + addition;
     setAdminNotes(updatedNotes);
-    await handleStatusChange(selectedEnquiry.id, "proposal_sent");
     try {
-      const supabase = createClient();
-      await supabase
-        .from("enquiries")
-        .update({ admin_notes: updatedNotes })
-        .eq("id", selectedEnquiry.id);
+      await fetch("/api/admin/enquiries", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: selectedEnquiry.id,
+          status: "proposal_sent",
+          admin_notes: updatedNotes,
+        }),
+      });
+      setEnquiries((prev) =>
+        prev.map((e) =>
+          e.id === selectedEnquiry.id
+            ? { ...e, status: "proposal_sent", admin_notes: updatedNotes }
+            : e
+        )
+      );
+      setSelectedEnquiry((prev) =>
+        prev ? { ...prev, status: "proposal_sent", admin_notes: updatedNotes } : null
+      );
+      setActionBanner({
+        type: "success",
+        text: "Proposal saved to studio notes and status set to Proposal Sent.",
+      });
     } catch {
-      // offline fallback
+      // Ignore transient error
     }
     setIsProposalModalOpen(false);
   };
@@ -499,17 +588,41 @@ ${p.commercialNotes}
                 />
               </div>
 
+              {/* Status / Action Feedback Banner */}
+              {actionBanner && (
+                <div
+                  className={`p-3 border text-xs font-medium flex flex-wrap items-center justify-between gap-2 ${
+                    actionBanner.type === "success"
+                      ? "bg-emerald-50 border-emerald-300 text-emerald-900"
+                      : "bg-red-50 border-red-300 text-red-900"
+                  }`}
+                >
+                  <span>{actionBanner.text}</span>
+                  {actionBanner.showClientsLink && (
+                    <Link
+                      href="/admin/clients"
+                      className="inline-flex items-center gap-1 font-extrabold uppercase tracking-wider text-ink underline"
+                    >
+                      <span>Open Client Spaces</span>
+                      <ArrowRight className="h-3 w-3" />
+                    </Link>
+                  )}
+                </div>
+              )}
+
               {/* Action Toolbar */}
               <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-ink/15">
-                <a
-                  href={`mailto:${selectedEnquiry.client_email}?subject=OKIKE Studio // Your Project Inquiry`}
-                  className="inline-flex items-center gap-1.5 bg-ink text-white hover:bg-lime hover:text-ink px-4 py-2 text-xs uppercase tracking-wider font-extrabold transition-colors shadow-xs"
+                <button
+                  type="button"
+                  onClick={() => setIsEmailModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 bg-ink text-white hover:bg-lime hover:text-ink px-4 py-2 text-xs uppercase tracking-wider font-extrabold transition-colors shadow-xs cursor-pointer"
                 >
                   <Send className="h-3 w-3" />
                   Email Client
-                </a>
+                </button>
 
                 <button
+                  type="button"
                   onClick={handleOpenProposalGenerator}
                   className="inline-flex items-center gap-1.5 bg-paper hover:bg-ink hover:text-white border border-ink/20 px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
                 >
@@ -518,11 +631,17 @@ ${p.commercialNotes}
                 </button>
 
                 <button
-                  onClick={() => handleStatusChange(selectedEnquiry.id, "won")}
-                  className="inline-flex items-center gap-1.5 bg-lime text-ink hover:bg-ink hover:text-white px-4 py-2 text-xs uppercase tracking-wider font-extrabold transition-colors cursor-pointer shadow-xs"
+                  type="button"
+                  onClick={handleConvertToProject}
+                  disabled={isConverting}
+                  className="inline-flex items-center gap-1.5 bg-lime text-ink hover:bg-ink hover:text-white px-4 py-2 text-xs uppercase tracking-wider font-extrabold transition-colors cursor-pointer shadow-xs disabled:opacity-60"
                 >
-                  <UserCheck className="h-3 w-3" />
-                  Convert to Active Project
+                  {isConverting ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <UserCheck className="h-3 w-3" />
+                  )}
+                  {isConverting ? "Creating Project..." : "Convert to Active Project"}
                 </button>
               </div>
             </div>
@@ -551,7 +670,7 @@ ${p.commercialNotes}
                   AI Proposal &amp; Scope Architecture
                 </h3>
                 <span className="text-[10px] font-mono bg-lime text-ink px-1.5 py-0.5 font-bold uppercase">
-                  Gemini 3.5 Grounded
+                  Studio AI
                 </span>
               </div>
               <button
@@ -567,7 +686,7 @@ ${p.commercialNotes}
                 <div className="py-16 text-center space-y-3 text-muted font-medium">
                   <Loader2 className="h-6 w-6 animate-spin mx-auto text-ink" />
                   <p className="font-bold text-ink uppercase tracking-wider text-xs">
-                    Drafting Commercial Proposal with Gemini...
+                    Drafting Commercial Proposal with Studio AI...
                   </p>
                   <p className="text-[11px] max-w-sm mx-auto">
                     Synthesizing scope requirements, milestone breakdown, architecture recommendations, and Naira pricing ranges.
@@ -713,6 +832,17 @@ ${p.commercialNotes}
             )}
           </div>
         </div>
+      )}
+
+      {selectedEnquiry && (
+        <EmailComposerModal
+          key={selectedEnquiry.id}
+          isOpen={isEmailModalOpen}
+          onClose={() => setIsEmailModalOpen(false)}
+          recipientEmail={selectedEnquiry.client_email}
+          recipientName={selectedEnquiry.client_name}
+          defaultSubject={`OKIKE STUDIO // Regarding Your ${selectedEnquiry.package_selected || "Project"} Inquiry`}
+        />
       )}
     </div>
   );

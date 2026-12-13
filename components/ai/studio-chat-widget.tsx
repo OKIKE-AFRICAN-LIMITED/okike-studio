@@ -115,7 +115,7 @@ export function StudioChatWidget() {
               </div>
               <div>
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">OKIKE Studio AI</h3>
-                <p className="text-[10px] text-lime font-mono">Grounded · Gemini 3.5 Flash</p>
+                <p className="text-[10px] text-lime font-mono">Grounded · Coach Ziri AI</p>
               </div>
             </div>
             <button

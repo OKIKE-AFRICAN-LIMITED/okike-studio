@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+import { requireStudioAdmin } from "@/lib/admin-auth";
 import { getStudioProjects, saveStudioProject, deleteStudioProject } from "@/lib/cms";
 import type { SelectedProject } from "@/lib/projects";
 
 export async function GET() {
   try {
+    const auth = await requireStudioAdmin();
+    if (!auth.ok) return auth.response;
+
     const projects = await getStudioProjects();
     return NextResponse.json({ projects });
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       { error: "Failed to fetch studio projects" },
       { status: 500 }
@@ -17,6 +21,9 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireStudioAdmin();
+    if (!auth.ok) return auth.response;
+
     const body = await request.json();
     const project = body.project as SelectedProject;
     const oldId = body.oldId as string | undefined;
@@ -32,7 +39,7 @@ export async function POST(request: Request) {
       await deleteStudioProject(oldId);
     }
 
-    const result = await saveStudioProject(project);
+    await saveStudioProject(project);
 
     // Revalidate public portfolio pages
     try {
@@ -54,6 +61,9 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
+    const auth = await requireStudioAdmin();
+    if (!auth.ok) return auth.response;
+
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
 

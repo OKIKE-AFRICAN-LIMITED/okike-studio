@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getAuthenticatedStudioUser } from "@/lib/admin-auth";
 import { PortalLayoutShell } from "@/components/portal/portal-layout-shell";
 
 export const metadata = {
@@ -9,43 +9,15 @@ export const metadata = {
 };
 
 export default async function PortalLayout({ children }: { children: ReactNode }) {
-  let userEmail = "";
-  let companyName = "Client Workspace";
-  let fullName = "Client Partner";
-  let isAdmin = false;
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { user, isAdmin, profile } = await getAuthenticatedStudioUser();
 
   if (!user) {
     redirect("/login?redirectTo=/portal");
   }
 
-  userEmail = user.email || "";
-
-  try {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("company_name, full_name, role")
-      .eq("id", user.id)
-      .single();
-
-    if (profile?.company_name) {
-      companyName = profile.company_name;
-    }
-    if (profile?.full_name) {
-      fullName = profile.full_name;
-    }
-
-    isAdmin =
-      profile?.role === "admin" ||
-      user.user_metadata?.role === "admin" ||
-      (process.env.ENQUIRY_TO_EMAIL !== undefined && user.email === process.env.ENQUIRY_TO_EMAIL);
-  } catch {
-    // Non-fatal profile query fallback
-  }
+  const userEmail = user.email || "";
+  const companyName = profile?.company_name || "Client Workspace";
+  const fullName = profile?.full_name || userEmail.split("@")[0] || "Client Partner";
 
   return (
     <PortalLayoutShell

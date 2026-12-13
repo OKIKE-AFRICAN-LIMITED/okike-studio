@@ -77,24 +77,15 @@ export function AdminSidebar({ userEmail, isOpen = false, onClose }: AdminSideba
       >
         {/* Brand Header */}
         <div className="flex h-20 items-center justify-between border-b border-ink/10 px-6 bg-surface">
-          <Link href="/admin" className="flex items-center gap-3 group">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-ink p-1.5 transition-colors group-hover:bg-black">
-              <Image
-                src="/logo-symbol.png"
-                alt="OKIKE Studio"
-                width={28}
-                height={28}
-                className="h-6 w-6 object-contain invert"
-              />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-extrabold tracking-tight text-sm text-ink group-hover:underline transition-all">
-                OKIKE STUDIO
-              </span>
-              <span className="text-[10px] uppercase tracking-widest text-muted font-bold">
-                Studio Command
-              </span>
-            </div>
+          <Link href="/admin" className="flex items-center">
+            <Image
+              src="/navigation/okike-logo.png"
+              alt="OKIKE Studio"
+              width={132}
+              height={42}
+              className="h-9 w-auto object-contain"
+              priority
+            />
           </Link>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-lime/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-ink border border-lime">
             <span className="h-1.5 w-1.5 rounded-full bg-ink animate-pulse" />

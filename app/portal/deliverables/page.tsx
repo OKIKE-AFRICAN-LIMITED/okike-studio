@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { FolderDown, Plus } from "lucide-react";
 import { VaultQaWidget } from "@/components/portal/portal-ai-insights";
 import {
@@ -12,45 +13,55 @@ export const metadata = {
   description: "Direct access to design links, staging environments, and brand archives.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function ClientDeliverablesPage() {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   let deliverables: DeliverableItem[] = [];
   let projectName = "Client Workspace Project Vault";
   let projectId: string | undefined;
 
   try {
-    const { data: projectData } = await supabase
-      .from("client_projects")
-      .select("id, name")
-      .order("created_at", { ascending: false })
-      .limit(1);
+    if (user) {
+      const adminSupabase = createAdminClient();
+      const { data: projectData } = await adminSupabase
+        .from("client_projects")
+        .select("id, name")
+        .eq("client_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(1);
 
-    if (projectData && projectData.length > 0) {
-      projectName = projectData[0].name;
-      projectId = projectData[0].id;
-    }
+      if (projectData && projectData.length > 0) {
+        projectName = projectData[0].name;
+        projectId = projectData[0].id;
 
-    const { data } = await supabase
-      .from("deliverables")
-      .select("id, title, category, file_url, external_url, notes, is_final, created_at")
-      .order("created_at", { ascending: false });
+        const { data } = await adminSupabase
+          .from("deliverables")
+          .select("id, title, category, file_url, external_url, notes, is_final, created_at")
+          .eq("project_id", projectId)
+          .order("created_at", { ascending: false });
 
-    if (data && data.length > 0) {
-      deliverables = data.map((d) => ({
-        id: d.id,
-        title: d.title,
-        category: d.category.toUpperCase(),
-        description: d.notes || "Production deliverable sign-off document.",
-        type: d.external_url ? "External Link" : "File Asset",
-        url: d.external_url || d.file_url || "#",
-        updated: new Date(d.created_at).toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        }),
-        isPrimary: Boolean(d.is_final),
-      }));
+        if (data && data.length > 0) {
+          deliverables = data.map((d) => ({
+            id: d.id,
+            title: d.title,
+            category: d.category.toUpperCase(),
+            description: d.notes || "Production deliverable sign-off document.",
+            type: d.external_url ? "External Link" : "File Asset",
+            url: d.external_url || d.file_url || "#",
+            updated: new Date(d.created_at).toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            }),
+            isPrimary: Boolean(d.is_final),
+          }));
+        }
+      }
     }
   } catch {
     // Clean slate fallback

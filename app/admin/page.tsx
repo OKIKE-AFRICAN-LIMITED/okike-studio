@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { selectedProjects } from "@/lib/projects";
 import {
   Inbox,
@@ -12,6 +12,8 @@ import {
   Clock,
   Sparkles,
 } from "lucide-react";
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
   let enquiriesCount: number = 0;
@@ -36,7 +38,7 @@ export default async function AdminDashboardPage() {
   }> = [];
 
   try {
-    const supabase = await createClient();
+    const supabase = createAdminClient();
 
     const { count: realEnquiriesCount } = await supabase
       .from("enquiries")

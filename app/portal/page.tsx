@@ -16,6 +16,8 @@ import {
 import { HandoverRiskBadge, PortalWeeklySummary } from "@/components/portal/portal-ai-insights";
 import { StagingHealthWidget } from "@/components/portal/staging-health-widget";
 
+export const dynamic = "force-dynamic";
+
 export default async function ClientPortalPage() {
   let clientCompany = "Client Workspace";
   let clientName = "Client Partner";
@@ -59,55 +61,72 @@ export default async function ClientPortalPage() {
   }> = [];
 
   try {
-    const { data: projects } = await supabase
-      .from("client_projects")
-      .select("id, name, current_phase, status, start_date, target_completion_date")
-      .order("created_at", { ascending: false })
-      .limit(1);
-
-    if (projects && projects.length > 0) {
-      const p = projects[0];
-      activeProject = p;
-
-      const { data: milestonesData } = await supabase
-        .from("milestones")
-        .select("id, title, description, order_index, status")
-        .eq("project_id", p.id)
-        .order("order_index", { ascending: true });
-
-      if (milestonesData && milestonesData.length > 0) {
-        phases = milestonesData.map((m, idx) => ({
-          index: String(idx + 1).padStart(2, "0"),
-          title: m.title,
-          status: m.status,
-          description: m.description || "Milestone specification sign-off and implementation.",
-        }));
-      }
-
-      const { data: deliverablesData } = await supabase
-        .from("deliverables")
-        .select("id, title, category, file_url, external_url, created_at")
-        .eq("project_id", p.id)
+    if (user) {
+      const adminSupabase = createAdminClient();
+      const { data: projects } = await adminSupabase
+        .from("client_projects")
+        .select("id, name, current_phase, status, start_date, target_completion_date")
+        .eq("client_id", user.id)
         .order("created_at", { ascending: false })
-        .limit(4);
+        .limit(1);
 
-      if (deliverablesData && deliverablesData.length > 0) {
-        recentDeliverables = deliverablesData.map((d) => ({
-          id: d.id,
-          title: d.title,
-          type: d.category.toUpperCase(),
-          url: d.external_url || d.file_url || "#",
-          updated: new Date(d.created_at).toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          }),
-        }));
+      if (projects && projects.length > 0) {
+        const p = projects[0];
+        activeProject = p;
+
+        const { data: milestonesData } = await adminSupabase
+          .from("milestones")
+          .select("id, title, description, order_index, status")
+          .eq("project_id", p.id)
+          .order("order_index", { ascending: true });
+
+        if (milestonesData && milestonesData.length > 0) {
+          phases = milestonesData.map((m, idx) => ({
+            index: String(idx + 1).padStart(2, "0"),
+            title: m.title,
+            status: m.status,
+            description: m.description || "Milestone specification sign-off and implementation.",
+          }));
+        }
+
+        const { data: deliverablesData } = await adminSupabase
+          .from("deliverables")
+          .select("id, title, category, file_url, external_url, created_at")
+          .eq("project_id", p.id)
+          .order("created_at", { ascending: false })
+          .limit(4);
+
+        if (deliverablesData && deliverablesData.length > 0) {
+          recentDeliverables = deliverablesData.map((d) => ({
+            id: d.id,
+            title: d.title,
+            type: d.category.toUpperCase(),
+            url: d.external_url || d.file_url || "#",
+            updated: new Date(d.created_at).toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            }),
+          }));
+        }
       }
     }
   } catch {
     // Database empty clean slate
   }
+
+  const completedPhases = phases.filter((p) => p.status === "completed").length;
+  const activePhaseIndex = phases.findIndex(
+    (p) => p.status === "in_progress" || p.status === "in_review"
+  );
+  const currentSprintNumber =
+    activePhaseIndex >= 0
+      ? activePhaseIndex + 1
+      : Math.min(completedPhases + 1, Math.max(phases.length, 1));
+  const progressPercent =
+    phases.length > 0
+      ? Math.round((completedPhases / phases.length) * 100)
+      : 0;
 
   // 2. Fetch user's real submitted enquiries from Supabase
   let userEnquiries: Array<{
@@ -169,7 +188,7 @@ export default async function ClientPortalPage() {
       {activeProject ? (
         <>
           {/* Active Project Highlight Banner */}
-          <div className="border-2 border-ink bg-surface p-6 sm:p-8 space-y-6 shadow-xs">
+          <div className="border border-ink/10 bg-surface p-6 sm:p-8 space-y-6 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-ink/10 pb-6">
               <div>
                 <div className="flex items-center gap-2">
@@ -193,9 +212,9 @@ export default async function ClientPortalPage() {
               <div className="flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
                 <HandoverRiskBadge
                   targetDate={activeProject.target_completion_date || "To be scheduled"}
-                  currentSprint={1}
+                  currentSprint={currentSprintNumber}
                   totalSprints={phases.length || 4}
-                  progressPercent={phases.filter((p) => p.status === "completed").length > 0 ? 50 : 25}
+                  progressPercent={progressPercent}
                 />
               </div>
             </div>
@@ -261,15 +280,15 @@ export default async function ClientPortalPage() {
             projectName={activeProject.name}
             clientCompany={clientCompany}
             activePhase={activeProject.current_phase || "Active Sprint"}
-            sprint="Current Active Sprint"
-            progressPercent={50}
+            sprint={`Sprint ${currentSprintNumber} of ${phases.length || 4}`}
+            progressPercent={progressPercent}
             phases={phases}
             deliverables={recentDeliverables}
           />
         </>
       ) : (
         /* CLEAN SLATE ONBOARDING HUB */
-        <div className="border-2 border-ink bg-surface p-6 sm:p-10 space-y-8 shadow-xs">
+        <div className="border border-ink/10 bg-surface p-6 sm:p-10 space-y-8 shadow-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-ink/10 pb-6">
             <div className="space-y-1">
               <div className="flex items-center gap-2">

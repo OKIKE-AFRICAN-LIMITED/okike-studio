@@ -6,6 +6,8 @@ export const metadata = {
   description: "Manage showcase case studies and work records.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminProjectsPage() {
   const projects = await getStudioProjects();
 

@@ -3,6 +3,14 @@ import { Resend } from "resend";
 import type { ResendSendResult } from "./enquiry-handler";
 import type { ValidatedEnquiry } from "./enquiry-server";
 
+export const STUDIO_LOGO_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") &&
+  !process.env.NEXT_PUBLIC_SITE_URL.includes("localhost")
+    ? `${process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "")}/navigation/okike-logo.png`
+    : "https://studio.okikeenterprises.com/navigation/okike-logo.png";
+
+export const STUDIO_EMAIL_LOGO_HTML = `<span style="display:inline-block;background-color:#ffffff;padding:8px 12px;border-radius:4px;"><img src="${STUDIO_LOGO_URL}" alt="OKIKE STUDIO" width="132" style="display:block;height:36px;width:auto;border:0;outline:none;text-decoration:none;background-color:#ffffff;" /></span>`;
+
 export function isZohoConfigured(): boolean {
   const pass = process.env.ZOHO_APP_PASSWORD?.trim();
   const user = (process.env.ZOHO_SMTP_USER || process.env.ENQUIRY_FROM_EMAIL)?.trim();
@@ -54,7 +62,7 @@ export async function sendStudioEmail(
         auth: { user, pass },
       });
 
-      const senderAddress = `OKIKE Studio <${user}>`;
+      const senderAddress = `OKIKE STUDIO <${user}>`;
 
       const info = await transporter.sendMail({
         from: senderAddress,
@@ -78,7 +86,7 @@ export async function sendStudioEmail(
       const resend = new Resend(process.env.RESEND_API_KEY!.trim());
       return await resend.emails.send(
         {
-          from: fromEmail.includes("<") ? fromEmail : `OKIKE Studio <${fromEmail}>`,
+          from: fromEmail.includes("<") ? fromEmail : `OKIKE STUDIO <${fromEmail}>`,
           to: message.to,
           replyTo: message.replyTo,
           subject: message.subject,
@@ -117,15 +125,15 @@ export function renderClientReceiptEmail(enquiry: ValidatedEnquiry): {
     ? "Help me decide (Discovery & Scoping)"
     : enquiry.services.join(" + ");
 
-  const subject = `We received your project brief · OKIKE Studio`;
+  const subject = `We received your project brief · OKIKE STUDIO`;
 
   const html = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border: 2px solid #0e0e0e; padding: 28px; color: #0e0e0e;">
-      <div style="border-bottom: 2px solid #0e0e0e; padding-bottom: 16px; margin-bottom: 20px;">
-        <span style="background: #e3ed33; color: #0e0e0e; font-size: 11px; font-weight: 800; text-transform: uppercase; padding: 4px 8px; letter-spacing: 1px;">
-          OKIKE Studio · Brief Received
-        </span>
-        <h1 style="font-size: 22px; font-weight: 800; text-transform: uppercase; margin: 14px 0 6px 0; color: #0e0e0e;">
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e5e5e0; padding: 28px; color: #0e0e0e;">
+      <div style="border-bottom: 1px solid #e5e5e0; padding-bottom: 16px; margin-bottom: 20px;">
+        <div style="margin-bottom: 14px;">
+          ${STUDIO_EMAIL_LOGO_HTML}
+        </div>
+        <h1 style="font-size: 22px; font-weight: 800; text-transform: uppercase; margin: 0 0 6px 0; color: #0e0e0e;">
           Thank you, ${escapeHtml(name)}.
         </h1>
         <p style="font-size: 14px; line-height: 1.6; color: #444444; margin: 0;">
@@ -146,7 +154,7 @@ export function renderClientReceiptEmail(enquiry: ValidatedEnquiry): {
       </p>
 
       <div style="border-top: 1px solid #e0e0dc; padding-top: 14px; font-size: 11px; color: #777777;">
-        OKIKE Studio · Structure Before Scale · <a href="https://studio.okikeenterprises.com" style="color: #0e0e0e;">studio.okikeenterprises.com</a>
+        OKIKE STUDIO · Structure Before Scale · <a href="https://studio.okikeenterprises.com" style="color: #0e0e0e;">studio.okikeenterprises.com</a>
       </div>
     </div>
   `;
@@ -154,7 +162,7 @@ export function renderClientReceiptEmail(enquiry: ValidatedEnquiry): {
   const text = [
     `Thank you, ${name}.`,
     "",
-    "We have received your project brief at OKIKE Studio and logged it for review.",
+    "We have received your project brief at OKIKE STUDIO and logged it for review.",
     "",
     `Scope: ${scopeLabel}`,
     `Goal: ${enquiry.project.goal}`,

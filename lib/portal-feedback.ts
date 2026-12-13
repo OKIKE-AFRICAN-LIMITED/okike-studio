@@ -141,12 +141,14 @@ export function formatFeedbackEmail(feedback: ValidatedFeedback): { subject: str
   const subject = `${subjectTag} ${target} · ${feedback.authorName}`;
 
   const html = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border: 2px solid #0e0e0e; padding: 24px;">
-      <div style="border-bottom: 2px solid #0e0e0e; padding-bottom: 16px; margin-bottom: 20px;">
-        <span style="background: #e3ed33; color: #0e0e0e; font-size: 11px; font-weight: 800; text-transform: uppercase; padding: 4px 8px; letter-spacing: 1px;">
-          OKIKE Portal Feedback
-        </span>
-        <h1 style="font-size: 20px; font-weight: 800; text-transform: uppercase; margin: 12px 0 4px 0; color: #0e0e0e;">
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e5e5e0; padding: 24px;">
+      <div style="border-bottom: 1px solid #e5e5e0; padding-bottom: 16px; margin-bottom: 20px;">
+        <div style="margin-bottom: 12px;">
+          <span style="display:inline-block;background-color:#ffffff;padding:8px 12px;border-radius:4px;">
+            <img src="https://studio.okikeenterprises.com/navigation/okike-logo.png" alt="OKIKE STUDIO" width="132" style="display:block;height:36px;width:auto;border:0;outline:none;text-decoration:none;background-color:#ffffff;" />
+          </span>
+        </div>
+        <h1 style="font-size: 20px; font-weight: 800; text-transform: uppercase; margin: 0 0 4px 0; color: #0e0e0e;">
           ${escapeHtml(target)}
         </h1>
         <p style="font-size: 13px; color: #666666; margin: 0;">
@@ -185,7 +187,7 @@ export function formatFeedbackEmail(feedback: ValidatedFeedback): { subject: str
       </div>
 
       <div style="border-top: 1px solid #e0e0dc; padding-top: 14px; font-size: 11px; color: #888888;">
-        Sent directly from OKIKE Studio Client Portal · ${new Date().toUTCString()}
+        Sent directly from OKIKE STUDIO Client Portal · ${new Date().toUTCString()}
       </div>
     </div>
   `;

@@ -8,6 +8,8 @@ export const metadata = {
   description: "Track submitted project briefs, review proposals, and scope definitions.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function ClientEnquiriesPage() {
   const supabase = await createClient();
   const {

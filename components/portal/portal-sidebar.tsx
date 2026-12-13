@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -10,12 +11,12 @@ import {
   FolderDown,
   LogOut,
   ShieldCheck,
-  Plus,
   ExternalLink,
   ChevronRight,
   Headphones,
   Sparkles,
 } from "lucide-react";
+import { FeedbackModal } from "@/components/portal/feedback-modal";
 
 interface PortalSidebarProps {
   userEmail?: string;
@@ -62,6 +63,7 @@ export function PortalSidebar({
   onClose,
 }: PortalSidebarProps) {
   const pathname = usePathname();
+  const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
   const displayName = fullName || (userEmail ? userEmail.split("@")[0] : "Client Partner");
 
   return (
@@ -83,29 +85,15 @@ export function PortalSidebar({
       >
         {/* Brand Header */}
         <div className="flex h-20 items-center justify-between border-b border-ink/10 px-6 bg-surface">
-          <Link href="/portal" className="flex items-center gap-3 group">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-ink p-1.5 transition-colors group-hover:bg-black">
-              <Image
-                src="/logo-symbol.png"
-                alt="OKIKE Studio"
-                width={28}
-                height={28}
-                className="h-6 w-6 object-contain invert"
-              />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-sm uppercase tracking-tight text-ink">
-                  OKIKE
-                </span>
-                <span className="bg-lime text-ink text-[9px] font-extrabold uppercase px-1.5 py-0.2 tracking-wider">
-                  Client
-                </span>
-              </div>
-              <span className="text-[10px] uppercase font-bold text-muted tracking-widest block truncate max-w-[140px]">
-                {companyName}
-              </span>
-            </div>
+          <Link href="/portal" className="flex items-center">
+            <Image
+              src="/navigation/okike-logo.png"
+              alt="OKIKE Studio"
+              width={132}
+              height={42}
+              className="h-9 w-auto object-contain"
+              priority
+            />
           </Link>
         </div>
 
@@ -161,13 +149,14 @@ export function PortalSidebar({
             </span>
           </div>
 
-          <a
-            href="mailto:studio@okikeenterprises.com?subject=Client Support Request"
-            className="group flex items-center gap-3 px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-muted hover:text-ink hover:bg-paper transition-colors"
+          <button
+            type="button"
+            onClick={() => setIsHelpModalOpen(true)}
+            className="w-full text-left group flex items-center gap-3 px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-muted hover:text-ink hover:bg-paper transition-colors cursor-pointer"
           >
             <Headphones className="h-4 w-4 text-muted group-hover:text-ink" />
             <span>Direct Studio Help</span>
-          </a>
+          </button>
 
           <Link
             href="/services"
@@ -221,6 +210,12 @@ export function PortalSidebar({
           </div>
         </div>
       </aside>
+
+      <FeedbackModal
+        isOpen={isHelpModalOpen}
+        onClose={() => setIsHelpModalOpen(false)}
+        projectName={companyName}
+      />
     </>
   );
 }

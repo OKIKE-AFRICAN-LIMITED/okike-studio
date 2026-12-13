@@ -1,5 +1,6 @@
 import { ReactNode } from "react";
-import { createClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
+import { getAuthenticatedStudioUser } from "@/lib/admin-auth";
 import { AdminLayoutShell } from "@/components/admin/admin-layout-shell";
 
 export const metadata = {
@@ -8,22 +9,18 @@ export const metadata = {
 };
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
-  let userEmail = "admin@okikestudio.com";
+  const { user, isAdmin } = await getAuthenticatedStudioUser();
 
-  try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user?.email) {
-      userEmail = user.email;
-    }
-  } catch {
-    // Development fallback
+  if (!user) {
+    redirect("/login?role=admin&redirectTo=/admin");
+  }
+
+  if (!isAdmin) {
+    redirect("/portal");
   }
 
   return (
-    <AdminLayoutShell userEmail={userEmail}>
+    <AdminLayoutShell userEmail={user.email || "studio@okikeenterprises.com"}>
       {children}
     </AdminLayoutShell>
   );

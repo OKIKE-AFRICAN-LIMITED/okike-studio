@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+import { requireStudioAdmin } from "@/lib/admin-auth";
 import {
   getHomePageContent,
   getServicesPageContent,
@@ -10,6 +11,8 @@ import {
 
 export async function GET(request: Request) {
   try {
+    const auth = await requireStudioAdmin();
+    if (!auth.ok) return auth.response;
     const { searchParams } = new URL(request.url);
     const page = searchParams.get("page");
 
@@ -44,7 +47,7 @@ export async function GET(request: Request) {
       studio,
       settings,
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       { error: "Failed to fetch CMS page content" },
       { status: 500 }
@@ -54,6 +57,9 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireStudioAdmin();
+    if (!auth.ok) return auth.response;
+
     const body = await request.json();
     const { pageKey, content } = body;
 

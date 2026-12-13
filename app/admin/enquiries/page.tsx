@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { EnquiriesManager, type EnquiryItem } from "@/components/admin/enquiries-manager";
 
 export const metadata = {
@@ -6,11 +6,19 @@ export const metadata = {
   description: "Lead triage, proposals, and project onboarding pipeline.",
 };
 
-export default async function AdminEnquiriesPage() {
+export const dynamic = "force-dynamic";
+
+export default async function AdminEnquiriesPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ id?: string }>;
+}) {
+  const resolvedParams = searchParams ? await searchParams : {};
+  const initialSelectedId = resolvedParams?.id || undefined;
   let leads: EnquiryItem[] = [];
 
   try {
-    const supabase = await createClient();
+    const supabase = createAdminClient();
     const { data: dbLeads } = await supabase
       .from("enquiries")
       .select("*")
@@ -44,5 +52,10 @@ export default async function AdminEnquiriesPage() {
     // Graceful fallback to clean empty list
   }
 
-  return <EnquiriesManager initialEnquiries={leads} />;
+  return (
+    <EnquiriesManager
+      initialEnquiries={leads}
+      initialSelectedId={initialSelectedId}
+    />
+  );
 }

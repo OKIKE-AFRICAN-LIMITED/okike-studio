@@ -28,24 +28,15 @@ export function AuthShell({
       <div className="relative hidden lg:flex lg:w-1/2 h-full flex-col justify-between border-r border-[#262626] bg-[#090909] p-8 xl:p-12 overflow-hidden">
         {/* Top: Brand Monogram */}
         <div className="relative z-10 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 group">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-ink border border-white/10 p-2 transition-transform group-hover:scale-105">
-              <Image
-                src="/logo-symbol.png"
-                alt="OKIKE Studio"
-                width={32}
-                height={32}
-                className="h-6 w-6 object-contain invert"
-              />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-extrabold text-sm tracking-tight text-white group-hover:text-lime transition-colors">
-                OKIKE STUDIO
-              </span>
-              <span className="text-[10px] uppercase tracking-[0.2em] text-[#888880] font-semibold">
-                Brand · Product · Venture
-              </span>
-            </div>
+          <Link href="/" className="flex items-center">
+            <Image
+              src="/navigation/okike-logo.png"
+              alt="OKIKE Studio"
+              width={132}
+              height={42}
+              className="h-9 w-auto object-contain invert"
+              priority
+            />
           </Link>
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#70706b] flex items-center gap-1.5 border border-[#262626] px-2.5 py-1 bg-[#141414]">
             <Lock className="h-3 w-3 text-lime" />
@@ -93,17 +84,15 @@ export function AuthShell({
             <span>Back to OKIKE Studio</span>
           </Link>
 
-          <Link href="/" className="lg:hidden flex items-center gap-2">
+          <Link href="/" className="lg:hidden flex items-center">
             <Image
-              src="/logo-symbol.png"
+              src="/navigation/okike-logo.png"
               alt="OKIKE Studio"
-              width={24}
-              height={24}
-              className="h-6 w-6 object-contain invert"
+              width={114}
+              height={36}
+              className="h-8 w-auto object-contain invert"
+              priority
             />
-            <span className="font-extrabold text-xs uppercase text-white">
-              OKIKE
-            </span>
           </Link>
         </div>
 
