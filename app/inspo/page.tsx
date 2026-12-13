@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, Sparkles, CheckCircle2 } from "lucide-react";
 
 export const metadata = {
-  title: "Portfolio Interactive UI Inspiration | OKIKE Studio",
+  title: "Portfolio Interactive UI Inspiration | OKIKE STUDIO",
   description: "High-fidelity interactive UI design directions for OKIKE Studio's portfolio section.",
 };
 
