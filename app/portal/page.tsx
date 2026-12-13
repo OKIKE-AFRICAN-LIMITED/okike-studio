@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import {
   CheckCircle2,
   ArrowRight,
@@ -120,26 +121,35 @@ export default async function ClientPortalPage() {
   }> = [];
 
   try {
-    const { data: enquiriesData } = await supabase
-      .from("enquiries")
-      .select("id, services, package_selected, budget_range, status, created_at, ai_summary")
-      .order("created_at", { ascending: false })
-      .limit(3);
+    if (user) {
+      const adminSupabase = createAdminClient();
+      const filters = [`user_id.eq.${user.id}`];
+      if (user.email) {
+        filters.push(`client_email.ilike.${user.email}`);
+      }
 
-    if (enquiriesData) {
-      userEnquiries = enquiriesData.map((e) => ({
-        id: e.id,
-        services: Array.isArray(e.services) ? (e.services as string[]) : [],
-        package_selected: e.package_selected,
-        budget_range: e.budget_range,
-        status: e.status,
-        created_at: new Date(e.created_at).toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        }),
-        ai_summary: e.ai_summary,
-      }));
+      const { data: enquiriesData } = await adminSupabase
+        .from("enquiries")
+        .select("id, services, package_selected, budget_range, status, created_at, ai_summary")
+        .or(filters.join(","))
+        .order("created_at", { ascending: false })
+        .limit(3);
+
+      if (enquiriesData) {
+        userEnquiries = enquiriesData.map((e) => ({
+          id: e.id,
+          services: Array.isArray(e.services) ? (e.services as string[]) : [],
+          package_selected: e.package_selected,
+          budget_range: e.budget_range,
+          status: e.status,
+          created_at: new Date(e.created_at).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          }),
+          ai_summary: e.ai_summary,
+        }));
+      }
     }
   } catch {
     // Empty enquiries

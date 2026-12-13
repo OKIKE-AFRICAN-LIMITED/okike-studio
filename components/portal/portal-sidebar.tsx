@@ -86,11 +86,11 @@ export function PortalSidebar({
           <Link href="/portal" className="flex items-center gap-3 group">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-ink p-1.5 transition-colors group-hover:bg-black">
               <Image
-                src="/footerlogo.png"
+                src="/logo-symbol.png"
                 alt="OKIKE Studio"
                 width={28}
                 height={28}
-                className="h-6 w-6 object-contain"
+                className="h-6 w-6 object-contain invert"
               />
             </div>
             <div>

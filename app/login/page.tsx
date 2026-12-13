@@ -2,7 +2,7 @@
 
 import { useState, Suspense } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { AuthShell } from "@/components/auth/auth-shell";
 import {
@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirectTo");
   const notice = searchParams.get("notice");
@@ -70,12 +69,8 @@ function LoginForm() {
         data.user.user_metadata?.role ||
         (data.user.email === "okikeafricanlimited@gmail.com" ? "admin" : "client");
 
-      if (userRole === "admin") {
-        router.push(redirectTo || "/admin");
-      } else {
-        router.push(redirectTo || "/portal");
-      }
-      router.refresh();
+      const target = userRole === "admin" ? redirectTo || "/admin" : redirectTo || "/portal";
+      window.location.assign(target);
     }
   };
 

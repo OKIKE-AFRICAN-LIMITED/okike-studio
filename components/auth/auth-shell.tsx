@@ -31,11 +31,11 @@ export function AuthShell({
           <Link href="/" className="flex items-center gap-3 group">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-ink border border-white/10 p-2 transition-transform group-hover:scale-105">
               <Image
-                src="/footerlogo.png"
+                src="/logo-symbol.png"
                 alt="OKIKE Studio"
                 width={32}
                 height={32}
-                className="h-6 w-6 object-contain"
+                className="h-6 w-6 object-contain invert"
               />
             </div>
             <div className="flex flex-col">
@@ -95,11 +95,11 @@ export function AuthShell({
 
           <Link href="/" className="lg:hidden flex items-center gap-2">
             <Image
-              src="/footerlogo.png"
+              src="/logo-symbol.png"
               alt="OKIKE Studio"
               width={24}
               height={24}
-              className="h-6 w-6 object-contain"
+              className="h-6 w-6 object-contain invert"
             />
             <span className="font-extrabold text-xs uppercase text-white">
               OKIKE

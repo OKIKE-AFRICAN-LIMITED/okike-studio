@@ -128,6 +128,7 @@ export function EnquiryFlow({
   preview?: Preview;
 }) {
   const [step, setStep] = useState(preview === "validation" ? 2 : initialPackageId ? 1 : 0);
+  const [isAuthenticatedUser, setIsAuthenticatedUser] = useState(false);
   const [services, setServices] = useState<ServiceId[]>(servicesForPackage(initialPackageId));
   const [help, setHelp] = useState(false);
   const [packageId, setPackageId] = useState<PackageId | undefined>(initialPackageId);
@@ -331,6 +332,7 @@ export function EnquiryFlow({
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Submission failed.");
+      setIsAuthenticatedUser(Boolean(data.authenticated));
       setStatus("confirmation");
     } catch (error) {
       setStatus("failure");
@@ -355,17 +357,41 @@ export function EnquiryFlow({
           We’ll be in touch.
         </h1>
         <p className="mt-8 text-[18px]/[26px] max-w-2xl text-muted">
-          Your project enquiry has been securely logged. Our studio lead will review the scope and reach out with
-          discovery schedule details and an initial quotation.
+          Your project brief is live in our studio workspace. Open your Client Dashboard to track its review status,
+          milestones, proposals, and deliverables in real time.
         </p>
+
+        <div className="mt-8 flex flex-wrap items-center gap-4">
+          <a
+            href="/portal/enquiries"
+            className="inline-flex min-h-11 items-center gap-2 bg-action px-6 py-3 text-xs font-extrabold uppercase tracking-wider text-ink transition-colors hover:bg-ink hover:text-white"
+          >
+            <span>Open Your Client Dashboard</span>
+            <ArrowRight className="h-4 w-4" />
+          </a>
+          {!isAuthenticatedUser && (
+            <Link
+              href="/signup"
+              className="inline-flex min-h-11 items-center border border-ink px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-ink hover:bg-ink hover:text-white transition-colors"
+            >
+              Create Client Account
+            </Link>
+          )}
+        </div>
+
         <div className="mt-8 p-4 max-w-2xl bg-paper/70 border border-ink/15 text-xs text-muted flex items-start gap-3">
           <span className="size-2 rounded-full bg-lime mt-1 shrink-0" />
           <p className="leading-relaxed">
-            <strong className="text-ink">Workspace Access:</strong> Upon review of your brief, your dedicated project space will be activated. You will be able to log in to the{" "}
-            <Link href="/portal" className="font-mono text-ink underline hover:text-lime">
-              Client Portal
-            </Link>{" "}
-            anytime to review milestones, contract proposals, and deliverables.
+            <strong className="text-ink">Track Everything in One Place:</strong> Sign up or log in using{" "}
+            <strong className="text-ink">{answers.email || "your enquiry email"}</strong> to view this project in your{" "}
+            <Link href="/portal/enquiries" className="font-mono text-ink underline hover:text-lime">
+              Client Dashboard
+            </Link>
+            . Prefer direct email? Reach us anytime at{" "}
+            <a href="mailto:studio@okikeenterprises.com" className="font-mono text-ink underline hover:text-lime">
+              studio@okikeenterprises.com
+            </a>
+            .
           </p>
         </div>
         <Link

@@ -23,6 +23,8 @@ export type EnquiryHandlerDependencies = {
   }, options: { idempotencyKey: string }) => Promise<ResendSendResult>;
   saveEnquiry?: (enquiry: ValidatedEnquiry) => Promise<{ id?: string; error?: unknown }>;
   triggerTriage?: (enquiryId: string, enquiry: ValidatedEnquiry) => Promise<void>;
+  allowDbOnlyFallback?: boolean;
+  isAuthenticated?: boolean;
 };
 
 export async function handleEnquiryRequest(request: Request, dependencies: EnquiryHandlerDependencies) {
@@ -43,14 +45,19 @@ export async function handleEnquiryRequest(request: Request, dependencies: Enqui
 
   const result = validateEnquiry(body);
   if (!result.success) return Response.json({ ok: false, error: "Check the highlighted details.", fields: result.errors }, { status: 422 });
-  if (!dependencies.apiKey || !dependencies.from || !dependencies.to) {
-    return Response.json({ ok: false, error: missingConfigurationError }, { status: 503, headers: { "Retry-After": "3600" } });
-  }
-  if (dependencies.to.toLowerCase() !== "studio@okikeenterprises.com") {
+
+  const hasMailConfig = Boolean(
+    dependencies.apiKey &&
+      dependencies.from &&
+      dependencies.to &&
+      dependencies.to.toLowerCase() === "studio@okikeenterprises.com"
+  );
+
+  if (!dependencies.allowDbOnlyFallback && !hasMailConfig) {
     return Response.json({ ok: false, error: missingConfigurationError }, { status: 503, headers: { "Retry-After": "3600" } });
   }
 
-  // 1. Persist to database first (so enquiries are never lost even if email fails)
+  // 1. Persist to database first (primary source of truth for the Client Dashboard)
   let savedId: string | undefined;
   if (dependencies.saveEnquiry) {
     try {
@@ -61,34 +68,47 @@ export async function handleEnquiryRequest(request: Request, dependencies: Enqui
     }
   }
 
-  const email = renderEnquiryEmail(result.data);
-  try {
-    const providerResult = await dependencies.send({
-      from: dependencies.from,
-      to: [dependencies.to],
-      replyTo: result.data.contact.email,
-      subject: email.subject,
-      html: email.html,
-      text: email.text,
-    }, { idempotencyKey: result.data.submissionId });
+  // 2. Email delivery (best-effort when allowDbOnlyFallback is enabled & DB saved)
+  let emailDelivered = false;
+  if (hasMailConfig) {
+    const email = renderEnquiryEmail(result.data);
+    try {
+      const providerResult = await dependencies.send({
+        from: dependencies.from!,
+        to: [dependencies.to!],
+        replyTo: result.data.contact.email,
+        subject: email.subject,
+        html: email.html,
+        text: email.text,
+      }, { idempotencyKey: result.data.submissionId });
 
-    if (providerResult.error || !providerResult.data?.id) {
-      return Response.json({ ok: false, error: genericDeliveryError }, { status: 502 });
+      if (!providerResult.error && providerResult.data?.id) {
+        emailDelivered = true;
+      } else if (!dependencies.allowDbOnlyFallback || !savedId) {
+        return Response.json({ ok: false, error: genericDeliveryError }, { status: 502 });
+      }
+    } catch {
+      if (!dependencies.allowDbOnlyFallback || !savedId) {
+        return Response.json({ ok: false, error: genericDeliveryError }, { status: 502 });
+      }
     }
-
-    // 2. Trigger asynchronous AI triage
-    if (savedId && dependencies.triggerTriage) {
-      dependencies.triggerTriage(savedId, result.data).catch((triageErr) => {
-        console.warn("Enquiry AI triage background error:", triageErr);
-      });
-    }
-
-    return Response.json({
-      ok: true,
-      message: "Your enquiry has been submitted.",
-      ...(savedId ? { enquiryId: savedId } : {}),
-    }, { status: 200 });
-  } catch {
-    return Response.json({ ok: false, error: genericDeliveryError }, { status: 502 });
+  } else if (!savedId) {
+    return Response.json({ ok: false, error: missingConfigurationError }, { status: 503, headers: { "Retry-After": "3600" } });
   }
+
+  // 3. Trigger asynchronous AI triage
+  if (savedId && dependencies.triggerTriage) {
+    dependencies.triggerTriage(savedId, result.data).catch((triageErr) => {
+      console.warn("Enquiry AI triage background error:", triageErr);
+    });
+  }
+
+  return Response.json({
+    ok: true,
+    message: "Your enquiry has been submitted.",
+    ...(dependencies.allowDbOnlyFallback
+      ? { authenticated: Boolean(dependencies.isAuthenticated), emailDelivered }
+      : {}),
+    ...(savedId ? { enquiryId: savedId } : {}),
+  }, { status: 200 });
 }

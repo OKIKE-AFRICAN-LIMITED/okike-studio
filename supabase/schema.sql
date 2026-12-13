@@ -302,7 +302,7 @@ CREATE POLICY "Anyone can submit an enquiry"
 DROP POLICY IF EXISTS "Clients read own enquiries" ON public.enquiries;
 CREATE POLICY "Clients read own enquiries"
     ON public.enquiries FOR SELECT
-    USING (user_id = auth.uid() OR client_email = (SELECT email FROM auth.users WHERE id = auth.uid()) OR public.is_admin());
+    USING (user_id = auth.uid() OR lower(client_email) = lower(auth.jwt() ->> 'email') OR public.is_admin());
 
 DROP POLICY IF EXISTS "Admins full access to enquiries" ON public.enquiries;
 CREATE POLICY "Admins full access to enquiries"

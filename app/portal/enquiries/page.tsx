@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { FileText, ArrowRight, CheckCircle2, Clock, Plus, Inbox, Sparkles } from "lucide-react";
 
 export const metadata = {
@@ -27,28 +28,37 @@ export default async function ClientEnquiriesPage() {
   }> = [];
 
   try {
-    const { data } = await supabase
-      .from("enquiries")
-      .select("*")
-      .order("created_at", { ascending: false });
+    if (user) {
+      const adminSupabase = createAdminClient();
+      const filters = [`user_id.eq.${user.id}`];
+      if (user.email) {
+        filters.push(`client_email.ilike.${user.email}`);
+      }
 
-    if (data) {
-      inquiries = data.map((item) => ({
-        id: item.id,
-        services: Array.isArray(item.services) ? (item.services as string[]) : [],
-        package_selected: item.package_selected,
-        scope_answers: (item.scope_answers || {}) as Record<string, string>,
-        budget_range: item.budget_range,
-        timeline: item.timeline,
-        status: item.status,
-        created_at: new Date(item.created_at).toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        }),
-        ai_summary: item.ai_summary,
-        ai_recommended_package: item.ai_recommended_package,
-      }));
+      const { data } = await adminSupabase
+        .from("enquiries")
+        .select("*")
+        .or(filters.join(","))
+        .order("created_at", { ascending: false });
+
+      if (data) {
+        inquiries = data.map((item) => ({
+          id: item.id,
+          services: Array.isArray(item.services) ? (item.services as string[]) : [],
+          package_selected: item.package_selected,
+          scope_answers: (item.scope_answers || {}) as Record<string, string>,
+          budget_range: item.budget_range,
+          timeline: item.timeline,
+          status: item.status,
+          created_at: new Date(item.created_at).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          }),
+          ai_summary: item.ai_summary,
+          ai_recommended_package: item.ai_recommended_package,
+        }));
+      }
     }
   } catch {
     // Clean slate fallback
