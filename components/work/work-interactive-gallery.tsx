@@ -111,6 +111,10 @@ export function WorkInteractiveGallery({ projects }: { projects: SelectedProject
 
   const [featuredProject, ...remainingProjects] = filteredProjects;
 
+  // Number cards by their place in the list on screen, so the grid and the
+  // index view always agree and no number repeats (stored sequences can clash).
+  const positionLabel = (position: number) => String(position).padStart(2, "0");
+
   const totalCountStr = String(projects.length).padStart(2, "0");
 
   const handlePointerMove = (e: React.MouseEvent<HTMLElement>) => {
@@ -244,7 +248,7 @@ export function WorkInteractiveGallery({ projects }: { projects: SelectedProject
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
                   <div className="pointer-events-none absolute bottom-5 left-5 right-5 text-[#f5f5f0] sm:bottom-7 sm:left-7">
                     <p className="text-[28px]/[32px] font-extrabold tracking-[-1px] uppercase sm:text-[42px]/[44px]">
-                      {featuredProject.title} / {featuredProject.sequence}
+                      {featuredProject.title} / {positionLabel(1)}
                     </p>
                     <p className="mt-1 text-[11px] font-semibold tracking-[1px] text-[#e0e0da] uppercase sm:text-[13px]">
                       {featuredProject.caseStudy?.facts.sector || featuredProject.disciplines}
@@ -255,7 +259,7 @@ export function WorkInteractiveGallery({ projects }: { projects: SelectedProject
                 <div className="flex min-w-0 flex-1 flex-col justify-between gap-6 py-2 lg:pr-4">
                   <div className="space-y-3">
                     <p className="font-mono text-[11px] font-bold tracking-[1px] text-[#737370] uppercase">
-                      {featuredProject.sequence} /{" "}
+                      {positionLabel(1)} /{" "}
                       {featuredProject.caseStudy?.facts.client || "OKIKE STUDIO"} &middot;{" "}
                       {featuredProject.year}
                     </p>
@@ -293,7 +297,7 @@ export function WorkInteractiveGallery({ projects }: { projects: SelectedProject
           {/* Remaining Projects Grid */}
           {remainingProjects.length > 0 && (
             <div className="grid grid-cols-1 divide-y divide-[#ccccc7] md:grid-cols-2 md:divide-x md:divide-y-0">
-              {remainingProjects.map((project) => {
+              {remainingProjects.map((project, idx) => {
                 const stack = inferStack(project);
                 const projectHref =
                   project.href ||
@@ -325,7 +329,7 @@ export function WorkInteractiveGallery({ projects }: { projects: SelectedProject
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                       <div className="space-y-1.5">
                         <p className="font-mono text-[11px] font-bold tracking-[0.8px] text-[#737370] uppercase">
-                          {project.sequence} / {project.caseStudy?.facts.client || "STUDIO ARCHIVE"}{" "}
+                          {positionLabel(idx + 2)} / {project.caseStudy?.facts.client || "STUDIO ARCHIVE"}{" "}
                           &middot; {project.year}
                         </p>
                         <h3 className="text-[28px]/[32px] font-extrabold tracking-[-1px] text-[#0e0e0e] uppercase lg:text-[36px]/[38px]">
@@ -377,7 +381,7 @@ export function WorkInteractiveGallery({ projects }: { projects: SelectedProject
         <div className="overflow-hidden rounded-t-sm border border-[#ccccc7] bg-[#f7f7f2]">
           {/* Table Header */}
           <div className="hidden grid-cols-12 items-center bg-[#141414] px-5 py-4 text-[11px] font-extrabold tracking-[0.8px] text-[#f5f5f0] uppercase md:grid">
-            <div className="col-span-1">01</div>
+            <div className="col-span-1">NO.</div>
             <div className="col-span-3 border-l border-[#333330] pl-4">PROJECT</div>
             <div className="col-span-2 border-l border-[#333330] pl-4">CLIENT</div>
             <div className="col-span-3 border-l border-[#333330] pl-4">DISCIPLINE</div>
@@ -388,7 +392,7 @@ export function WorkInteractiveGallery({ projects }: { projects: SelectedProject
           {/* Table Rows */}
           <div className="divide-y divide-[#ccccc7]">
             {filteredProjects.map((project, idx) => {
-              const seq = String(idx + 1).padStart(2, "0");
+              const seq = positionLabel(idx + 1);
               const clientName = project.caseStudy?.facts.client || "OKIKE STUDIO";
               const stackStr = inferStack(project).join(", ").toUpperCase();
               const projectHref =

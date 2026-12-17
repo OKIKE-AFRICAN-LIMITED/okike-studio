@@ -14,7 +14,7 @@ export function ClosingCta({ content }: { content?: HomePageContent["closingCta"
           <Image src="/footerlogo.png" alt="" width={88} height={88} className="size-12 invert" />
         </div>
         <h2 id="closing-cta-heading" data-gsap="cta-heading" className="mt-8 flex max-w-[470px] flex-col text-[clamp(3.25rem,13.33vw,5rem)]/[.98] font-extrabold tracking-[-.04em] md:text-[64px]/[1.05] md:tracking-[-2px] lg:mt-10 lg:max-w-none lg:text-[6.25rem]/[1] lg:tracking-[-.04em]">
-          <span>{data.headingLine1}</span>
+          <span>{data.headingLine1}{" "}</span>
           <span>{data.headingLine2}</span>
         </h2>
         <div data-gsap="cta-action" className="mt-8 flex flex-col gap-6 border-t border-[rgb(26_26_8_/_25%)] pt-7 lg:mt-10 lg:flex-row lg:items-center lg:justify-between">
